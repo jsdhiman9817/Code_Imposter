@@ -65,9 +65,21 @@ const ADMIN_SESSION_TTL_MINUTES = Math.max(
 const ADMIN_INACTIVITY_MS = ADMIN_SESSION_TTL_MINUTES * 60 * 1000;
 
 const app = express();
+const isAllowedOrigin = (origin, cb) => {
+  if (!origin) return cb(null, true);
+  if (ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+  if (
+    process.env.ALLOW_VERCEL_PREVIEWS !== 'false' &&
+    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)
+  ) {
+    return cb(null, true);
+  }
+  return cb(new Error('CORS_ORIGIN_NOT_ALLOWED'));
+};
+
 app.use(
   cors({
-    origin: ALLOWED_ORIGINS,
+    origin: isAllowedOrigin,
     credentials: true,
   })
 );
@@ -76,7 +88,7 @@ app.use(express.json({ limit: '150kb' }));
 const httpServer = http.createServer(app);
 const io = new SocketIOServer(httpServer, {
   cors: {
-    origin: ALLOWED_ORIGINS,
+    origin: isAllowedOrigin,
     methods: ['GET', 'POST'],
     credentials: true,
   },
