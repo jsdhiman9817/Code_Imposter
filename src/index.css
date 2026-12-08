@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #0A0A0C;
+  --color-carbon: #111114;
+  --color-graphite: #16171C;
+  --color-graphite-elevated: #1D1F27;
+  --color-hairline: #262834;
+  --color-hairline-bright: #34384A;
+  --color-violet-accent: #7C3AED;
+  --color-violet-hover: #9333EA;
+  --color-ice: #F1F5F9;
+  --color-silver: #94A3B8;
+  --color-emerald-status: #10B981;
+  --color-crimson-status: #EF4444;
+  --color-amber-status: #F59E0B;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #0B0B10;
+    color: #F1F5F9;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    border-color: #262834;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+/* A quiet stage for the game's brighter role and status colors. */
+.bg-room-canvas {
+  background-color: #0B0B10;
+  background-image:
+    radial-gradient(ellipse at 12% 4%, rgba(124, 58, 237, 0.15), transparent 36%),
+    radial-gradient(ellipse at 92% 88%, rgba(16, 185, 129, 0.055), transparent 34%),
+    linear-gradient(145deg, #0E0E14 0%, #0B0B10 58%, #101016 100%);
+}
+
+.bg-tactical-grid {
+  background-color: #0A0A0C;
+  background-image:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E"),
+    linear-gradient(to right, rgba(38, 40, 52, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(38, 40, 52, 0.24) 1px, transparent 1px);
+  background-size: 160px 160px, 28px 28px, 28px 28px;
+}
+
+.bg-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.02) 0px,
+    rgba(255, 255, 255, 0.02) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #111114;
+}
+::-webkit-scrollbar-thumb {
+  background: #262834;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #34384A;
+}
+
+@keyframes ambient-grid-drift {
+  0% {
+    background-position: 0% 0%, 100% 100%, 0 0;
+  }
+  100% {
+    background-position: 4% 2%, 96% 98%, 0 0;
+  }
+}
+
+.animate-ambient-grid {
+  animation: ambient-grid-drift 36s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@keyframes phase-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-phase-enter {
+  animation: phase-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes role-card-flip {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(88deg) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg) scale(1);
+  }
+}
+
+.animate-role-flip {
+  animation: role-card-flip 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes subtle-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(2px); }
+}
+
+.animate-subtle-shake {
+  animation: subtle-shake 340ms ease-in-out 400ms both;
+}
+
+@keyframes float-up-reaction {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-96px) scale(0.95);
+  }
+}
+
+.animate-float-reaction {
+  animation: float-up-reaction 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes soft-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-soft-pop {
+  animation: soft-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mic-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(124, 58, 237, 0);
+  }
+}
+
+.animate-mic-pulse {
+  animation: mic-pulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ambient-grid,
+  .animate-pulse-ring,
+  .animate-phase-enter,
+  .animate-role-flip,
+  .animate-subtle-shake,
+  .animate-float-reaction,
+  .animate-soft-pop,
+  .animate-mic-pulse,
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce {
+    animation: none !important;
+    transition: none !important;
+  }
+}
