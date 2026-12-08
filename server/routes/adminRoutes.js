@@ -6,6 +6,7 @@ import {
   listCredentials,
   rotateCredentialCode,
   updateCredentialById,
+  updateGameRow,
 } from '../supabase.js';
 import { normalizeBatchRoom } from '../utils/idCrypto.js';
 
@@ -108,6 +109,7 @@ export function createAdminRouter({
             email: r.email,
             accountType: 'participant',
             batchRoom,
+            assignedRole,
             expiresAt,
             createdBy: actor,
             isTest: engine.isTestMode,
@@ -126,6 +128,7 @@ export function createAdminRouter({
             college: String(body.college || 'Unassigned').trim().slice(0, 80),
             accountType: 'participant',
             batchRoom,
+            assignedRole,
             expiresAt,
             createdBy: actor,
             isTest: engine.isTestMode,
@@ -148,6 +151,7 @@ export function createAdminRouter({
           email: String(body.email || '').trim().slice(0, 120),
           accountType: 'participant',
           batchRoom,
+          assignedRole,
           expiresAt,
           createdBy: actor,
           isTest: engine.isTestMode,
@@ -159,6 +163,9 @@ export function createAdminRouter({
         created.push({ record: item.record, plainCode: item.plainCode });
       }
 
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: actor,
         action: 'CREATE_PARTICIPANT_IDS',
@@ -198,6 +205,9 @@ export function createAdminRouter({
         }
         engine.eventValidFrom = dt.toISOString();
       }
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: actor,
         action: 'UPDATE_EVENT_SCHEDULE',
@@ -258,6 +268,9 @@ export function createAdminRouter({
         );
       }
 
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: actor,
         action: blocked ? 'BLOCK_PARTICIPANT' : 'UNBLOCK_PARTICIPANT',
@@ -315,6 +328,9 @@ export function createAdminRouter({
         'Session reset by Host. Log back in to restore your match state.'
       );
 
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: actor,
         action: 'RESET_SESSION',
@@ -352,6 +368,9 @@ export function createAdminRouter({
       engine.players.delete(credId);
       engine.disconnectUserSockets(credId, 'Your Access ID was removed by Host.');
 
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: actor,
         action: 'DELETE_PARTICIPANT',
@@ -415,6 +434,9 @@ export function createAdminRouter({
         isTest: false,
       });
 
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: actor,
         action: 'CREATE_ADMIN',
@@ -458,6 +480,9 @@ export function createAdminRouter({
           'Admin access blocked by Super Admin.'
         );
       }
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: getActorName(req.adminCred),
         action: blocked ? 'BLOCK_ADMIN' : 'UNBLOCK_ADMIN',
@@ -482,6 +507,9 @@ export function createAdminRouter({
         ? new Date(req.body.expiresAt).toISOString()
         : null;
       await updateCredentialById(credId, { expires_at: expiresAt });
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: getActorName(req.adminCred),
         action: 'SET_ADMIN_EXPIRY',
@@ -506,6 +534,9 @@ export function createAdminRouter({
         credId,
         'Your Admin ID was rotated by Super Admin.'
       );
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: getActorName(req.adminCred),
         action: 'RESET_ADMIN_ID',
@@ -531,6 +562,9 @@ export function createAdminRouter({
         credId,
         'Admin account deleted by Super Admin.'
       );
+      await updateGameRow(engine.roomName, {
+        valid_from: engine.eventValidFrom,
+      }).catch(() => {});
       await insertAdminLog({
         admin: getActorName(req.adminCred),
         action: 'DELETE_ADMIN',

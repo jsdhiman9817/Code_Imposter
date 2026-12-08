@@ -195,6 +195,7 @@ export class GameEngine {
     if (game) {
       this.gameId = game.id;
       this.eventName = game.event_name || this.eventName;
+      this.eventValidFrom = game.valid_from || null;
     }
 
     const creds = await listCredentials({
@@ -219,6 +220,9 @@ export class GameEngine {
   upsertPlayerRecord(cred, warningCount = 0) {
     if (!cred || cred.account_type !== 'participant') return null;
     const playerId = cred.id;
+    if (cred.assigned_role && ['DEVELOPER', 'BUG', 'DEBUGGER'].includes(cred.assigned_role)) {
+      this.preassignedRoles.set(playerId, cred.assigned_role);
+    }
     const existing = this.players.get(playerId);
     const member = cred.members || {};
     const record = {

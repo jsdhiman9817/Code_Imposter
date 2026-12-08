@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.credentials (
   code_hash TEXT UNIQUE NOT NULL,
   account_type TEXT NOT NULL DEFAULT 'participant' CHECK (account_type IN ('participant', 'admin', 'super_admin')),
   batch_room TEXT NOT NULL DEFAULT '01',
+  assigned_role TEXT NOT NULL DEFAULT 'AUTO',
   member_id UUID REFERENCES public.members(id) ON DELETE SET NULL,
   status TEXT NOT NULL DEFAULT 'unused' CHECK (status IN ('unused', 'active', 'blocked', 'deleted')),
   session_id TEXT,
@@ -60,6 +61,7 @@ BEGIN
   END IF;
 
   ALTER TABLE public.credentials ADD COLUMN IF NOT EXISTS batch_room TEXT NOT NULL DEFAULT '01';
+  ALTER TABLE public.credentials ADD COLUMN IF NOT EXISTS assigned_role TEXT NOT NULL DEFAULT 'AUTO';
   ALTER TABLE public.credentials ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
   ALTER TABLE public.credentials ADD COLUMN IF NOT EXISTS created_by TEXT;
   ALTER TABLE public.credentials ADD COLUMN IF NOT EXISTS is_test BOOLEAN NOT NULL DEFAULT FALSE;
@@ -82,12 +84,14 @@ CREATE TABLE IF NOT EXISTS public.games (
   current_phase TEXT NOT NULL DEFAULT 'LOBBY',
   timer_remaining INT NOT NULL DEFAULT 180,
   is_test BOOLEAN NOT NULL DEFAULT FALSE,
+  valid_from TIMESTAMPTZ,
   started_at TIMESTAMPTZ,
   ended_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE public.games ADD COLUMN IF NOT EXISTS is_test BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.games ADD COLUMN IF NOT EXISTS valid_from TIMESTAMPTZ;
 ALTER TABLE public.games ADD COLUMN IF NOT EXISTS event_name TEXT NOT NULL DEFAULT 'CODE IMPOSTER // SEASON 01';
 ALTER TABLE public.games ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
 ALTER TABLE public.games ADD COLUMN IF NOT EXISTS ended_at TIMESTAMPTZ;
