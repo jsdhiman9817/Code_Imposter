@@ -398,6 +398,23 @@ export function App() {
     }
   }, [sessionToken]);
 
+  // Immediately load admin snapshot over fast REST (so UI never hangs if WebSocket is slow/unavailable)
+  useEffect(() => {
+    if (
+      !sessionToken ||
+      (accountType !== 'admin' && accountType !== 'super_admin')
+    ) {
+      return;
+    }
+    void handleRefreshAdminState();
+    const fallbackPoll = window.setInterval(() => {
+      if (!socketRef.current?.connected) {
+        void handleRefreshAdminState();
+      }
+    }, 2500);
+    return () => window.clearInterval(fallbackPoll);
+  }, [sessionToken, accountType, handleRefreshAdminState]);
+
   // Connect Socket.IO once authenticated
   useEffect(() => {
     if (!sessionToken || !accountType) return;
