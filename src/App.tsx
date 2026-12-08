@@ -123,7 +123,9 @@ export function App() {
     if (accountType !== 'participant' || !screenCaptureActive) return;
     const tryAutoFullscreen = () => {
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
+        document.documentElement
+          .requestFullscreen({ navigationUI: 'hide' })
+          .catch(() => {});
       }
     };
     window.addEventListener('click', tryAutoFullscreen, { capture: true });
@@ -135,6 +137,45 @@ export function App() {
       window.removeEventListener('keydown', tryAutoFullscreen, { capture: true });
     };
   }, [accountType, screenCaptureActive]);
+
+  // Anti-cheat: detect tab switch / window blur and notify server immediately
+  useEffect(() => {
+    if (
+      accountType !== 'participant' ||
+      !screenCaptureActive ||
+      screen === 'login' ||
+      screen === 'screen-consent'
+    ) {
+      return;
+    }
+    let lastViolationAt = 0;
+    const reportSwitch = (reason: string) => {
+      const now = Date.now();
+      if (now - lastViolationAt < 2500) return;
+      lastViolationAt = now;
+      const phase = latestRoomStateRef.current?.phase;
+      if (phase === 'DEVELOPER_PHASE' || phase === 'BUG_PHASE') {
+        socketRef.current?.emit('player:anti_cheat_violation', { reason });
+      } else {
+        setWarningModal({
+          reason,
+          warnings: latestRoomStateRef.current?.myWarnings ?? 1,
+        });
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) reportSwitch('tab_switch');
+    };
+    const onBlur = () => {
+      reportSwitch('window_focus_lost');
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [accountType, screenCaptureActive, screen]);
 
   const handleToggleMute = useCallback(() => {
     setMuted((prev) => !prev);
@@ -203,7 +244,9 @@ export function App() {
 
       // Enter fullscreen synchronously on the click gesture before the screen picker opens
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
+        document.documentElement
+          .requestFullscreen({ navigationUI: 'hide' })
+          .catch(() => {});
       }
 
       const captureOptions: DisplayMediaStreamOptions & Record<string, unknown> = {
@@ -221,7 +264,9 @@ export function App() {
       screenCaptureStreamRef.current = stream;
 
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-        await document.documentElement.requestFullscreen().catch(() => {});
+        await document.documentElement
+          .requestFullscreen({ navigationUI: 'hide' })
+          .catch(() => {});
       }
 
       const track = stream?.getVideoTracks()[0];

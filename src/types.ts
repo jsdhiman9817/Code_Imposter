@@ -111,6 +111,7 @@ export interface PublicRoomState {
   myEvidence: string[];
   myBugCode: string | null;
   myBugChangesLeft: number;
+  currentCode?: string;
   activityFeed: ActivityEvent[];
   challenge: {
     round: number;

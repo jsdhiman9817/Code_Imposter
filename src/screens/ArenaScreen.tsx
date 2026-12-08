@@ -199,7 +199,7 @@ export const ArenaScreen: React.FC<ArenaScreenProps> = ({
   } = roomState;
 
   const [hideRole, setHideRole] = useState(false);
-  const [yjsCode, setYjsCode] = useState('');
+  const [yjsCode, setYjsCode] = useState(() => roomState.currentCode || '');
   const [bugLocalCode, setBugLocalCode] = useState('');
   const [localBugChangesLeft, setLocalBugChangesLeft] = useState(2);
   const [activeTab, setActiveTab] = useState<'code' | 'spec'>('code');
@@ -427,7 +427,9 @@ export const ArenaScreen: React.FC<ArenaScreenProps> = ({
   };
 
   const isBugEditing = phase === 'BUG_PHASE' && myRole === 'BUG';
-  const displayedCode = isBugEditing ? bugLocalCode : yjsCode;
+  const displayedCode = isBugEditing
+    ? bugLocalCode
+    : yjsCode || roomState.currentCode || '';
 
   const isEditorLocked =
     timerRemaining <= 0 ||

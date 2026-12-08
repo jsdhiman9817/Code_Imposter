@@ -1827,6 +1827,7 @@ export class GameEngine {
       myEvidence: this.privateEvidence.get(playerId) || [],
       myBugCode: bugBuf ? bugBuf.code : null,
       myBugChangesLeft: bugBuf ? Math.max(0, 2 - bugBuf.changesCount) : 2,
+      currentCode: this.yText.toString(),
       activityFeed: this.activityFeed,
       challenge: {
         round: challenge.round,
