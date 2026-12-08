@@ -26,6 +26,7 @@ import {
   adminResolveHelpRequest,
   adminRestoreLatestSnapshot,
   adminSendBroadcast,
+  adminSetEventSchedule,
   adminStartTestMode,
   adminWarnPlayer,
   adminWipeTestMode,
@@ -410,6 +411,21 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
               {activeTab === 'ids' && (
                 <IdManagerTab
                   operatives={operatives}
+                  eventValidFrom={adminState?.eventValidFrom || null}
+                  onSetEventSchedule={async (validFrom) => {
+                    try {
+                      await adminSetEventSchedule(sessionToken, validFrom);
+                      showToast(
+                        'ok',
+                        validFrom
+                          ? `Participant IDs locked until ${new Date(validFrom).toLocaleString()}`
+                          : 'Participant IDs unlocked immediately'
+                      );
+                      await onRefreshState();
+                    } catch (err) {
+                      handleApiError(err);
+                    }
+                  }}
                   onCreate={async (payload) => {
                     try {
                       const res = await adminCreateCredentials(

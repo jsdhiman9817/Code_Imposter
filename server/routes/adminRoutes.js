@@ -89,6 +89,10 @@ export function createAdminRouter({
       const actor = getActorName(req.adminCred);
       const batchRoom = normalizeBatchRoom(body.batchRoom || '01');
       const expiresAt = body.expiresAt ? new Date(body.expiresAt).toISOString() : null;
+      const rawRole = String(body.assignedRole || 'AUTO').toUpperCase();
+      const assignedRole = ['DEVELOPER', 'BUG', 'DEBUGGER'].includes(rawRole)
+        ? rawRole
+        : 'AUTO';
       const created = [];
 
       if (typeof body.csvText === 'string' && body.csvText.trim()) {
@@ -108,6 +112,9 @@ export function createAdminRouter({
             createdBy: actor,
             isTest: engine.isTestMode,
           });
+          if (assignedRole !== 'AUTO') {
+            engine.preassignedRoles.set(item.record.id, assignedRole);
+          }
           engine.upsertPlayerRecord(item.record, 0);
           created.push({ record: item.record, plainCode: item.plainCode });
         }
@@ -123,6 +130,9 @@ export function createAdminRouter({
             createdBy: actor,
             isTest: engine.isTestMode,
           });
+          if (assignedRole !== 'AUTO') {
+            engine.preassignedRoles.set(item.record.id, assignedRole);
+          }
           engine.upsertPlayerRecord(item.record, 0);
           created.push({ record: item.record, plainCode: item.plainCode });
         }
@@ -142,6 +152,9 @@ export function createAdminRouter({
           createdBy: actor,
           isTest: engine.isTestMode,
         });
+        if (assignedRole !== 'AUTO') {
+          engine.preassignedRoles.set(item.record.id, assignedRole);
+        }
         engine.upsertPlayerRecord(item.record, 0);
         created.push({ record: item.record, plainCode: item.plainCode });
       }
@@ -163,11 +176,41 @@ export function createAdminRouter({
           batchRoom: record.batch_room,
           accountType: record.account_type,
           status: record.status,
+          assignedRole: engine.preassignedRoles.get(record.id) || 'AUTO',
           plainCode,
         })),
       });
     } catch (err) {
       res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.post('/schedule', requireAdmin, async (req, res) => {
+    try {
+      const actor = getActorName(req.adminCred);
+      const rawValidFrom = req.body?.validFrom;
+      if (!rawValidFrom) {
+        engine.eventValidFrom = null;
+      } else {
+        const dt = new Date(String(rawValidFrom));
+        if (Number.isNaN(dt.getTime())) {
+          return res.status(400).json({ error: 'INVALID_START_DATE' });
+        }
+        engine.eventValidFrom = dt.toISOString();
+      }
+      await insertAdminLog({
+        admin: actor,
+        action: 'UPDATE_EVENT_SCHEDULE',
+        target: engine.eventValidFrom || 'IMMEDIATE',
+        details: engine.eventValidFrom
+          ? `Participant logins locked until ${engine.eventValidFrom}`
+          : 'Participant logins unlocked immediately',
+        isTest: engine.isTestMode,
+      });
+      void engine.broadcastAdminState();
+      return res.json({ ok: true, eventValidFrom: engine.eventValidFrom });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
     }
   });
 

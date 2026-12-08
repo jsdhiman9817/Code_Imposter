@@ -115,6 +115,8 @@ export class GameEngine {
     this.roomName = roomName;
     this.gameId = null;
     this.eventName = 'CODE IMPOSTER // SEASON 01';
+    this.eventValidFrom = null;
+    this.preassignedRoles = new Map();
     this.matchEpoch = 1;
     this.status = 'waiting'; // waiting | in_progress | finished
     this.round = 1;
@@ -298,7 +300,10 @@ export class GameEngine {
     }
 
     shuffled.forEach((player, idx) => {
-      if (idx < bugCount) {
+      const pre = this.preassignedRoles.get(player.playerId);
+      if (pre === 'DEVELOPER' || pre === 'BUG' || pre === 'DEBUGGER') {
+        player.role = pre;
+      } else if (idx < bugCount) {
         player.role = 'BUG';
       } else if (idx < bugCount + debuggerCount) {
         player.role = 'DEBUGGER';
@@ -317,6 +322,12 @@ export class GameEngine {
       player.credentialStatus !== 'active' ||
       Boolean(player.isTest) !== Boolean(this.isTestMode)
     ) {
+      return;
+    }
+    const pre = this.preassignedRoles.get(playerId);
+    if (pre === 'DEVELOPER' || pre === 'BUG' || pre === 'DEBUGGER') {
+      player.role = pre;
+      player.roleAssigned = true;
       return;
     }
     const activeAssigned = this.getActiveMatchPlayers().filter(
@@ -1904,7 +1915,8 @@ export class GameEngine {
         batchRoom: c.batch_room || '01',
         isTest: Boolean(c.is_test),
         online: runtime ? runtime.online : false,
-        role: runtime ? runtime.role : 'DEVELOPER',
+        role: this.preassignedRoles.get(c.id) || (runtime ? runtime.role : 'DEVELOPER'),
+        assignedRole: this.preassignedRoles.get(c.id) || 'AUTO',
         points: runtime ? runtime.points : 0,
         roundPoints: runtime ? runtime.roundPoints : { 1: 0, 2: 0, 3: 0 },
         warnings: runtime ? runtime.warnings : 0,
@@ -1926,6 +1938,7 @@ export class GameEngine {
     return {
       roomName: this.roomName,
       eventName: this.eventName,
+      eventValidFrom: this.eventValidFrom,
       status: this.status,
       round: this.round,
       maxRounds: this.maxRounds,

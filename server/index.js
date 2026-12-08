@@ -550,6 +550,15 @@ app.post('/api/login', async (req, res) => {
     if (cred.expires_at && new Date(cred.expires_at).getTime() <= Date.now()) {
       return res.status(403).json({ error: 'ACCESS DENIED — ID EXPIRED' });
     }
+    if (
+      cred.account_type === 'participant' &&
+      engine.eventValidFrom &&
+      Date.now() < new Date(engine.eventValidFrom).getTime()
+    ) {
+      return res.status(403).json({
+        error: `EVENT NOT STARTED YET — IDs OPEN AT ${new Date(engine.eventValidFrom).toLocaleString()}`,
+      });
+    }
 
     // Super Admin requires second-factor secret from environment variable
     if (cred.account_type === 'super_admin') {

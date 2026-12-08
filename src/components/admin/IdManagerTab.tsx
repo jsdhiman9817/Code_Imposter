@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   Ban,
+  CalendarClock,
   Check,
   CheckCircle2,
   Copy,
@@ -24,6 +25,8 @@ import { Button, Panel } from '../ui';
 
 interface IdManagerTabProps {
   operatives: AdminOperative[];
+  eventValidFrom?: string | null;
+  onSetEventSchedule?: (validFrom: string | null) => Promise<void>;
   onCreate: (payload: {
     name?: string;
     college?: string;
@@ -32,6 +35,7 @@ interface IdManagerTabProps {
     batchRoom?: string;
     count?: number;
     csvText?: string;
+    assignedRole?: 'AUTO' | 'DEVELOPER' | 'BUG' | 'DEBUGGER';
   }) => Promise<CreatedCredentialItem[]>;
   onBlockToggle: (op: AdminOperative) => Promise<void>;
   onReset: (op: AdminOperative) => Promise<void>;
@@ -42,6 +46,8 @@ type SortKey = 'name' | 'batchRoom' | 'credentialStatus' | 'lastActive';
 
 export const IdManagerTab: React.FC<IdManagerTabProps> = ({
   operatives,
+  eventValidFrom,
+  onSetEventSchedule,
   onCreate,
   onBlockToggle,
   onReset,
@@ -49,6 +55,20 @@ export const IdManagerTab: React.FC<IdManagerTabProps> = ({
 }) => {
   const [mode, setMode] = useState<'single' | 'bulk' | 'csv'>('single');
   const [batchRoom, setBatchRoom] = useState('01');
+  const [assignedRole, setAssignedRole] = useState<
+    'AUTO' | 'DEVELOPER' | 'BUG' | 'DEBUGGER'
+  >('AUTO');
+  const [scheduleInput, setScheduleInput] = useState(() =>
+    eventValidFrom
+      ? new Date(
+          new Date(eventValidFrom).getTime() -
+            new Date(eventValidFrom).getTimezoneOffset() * 60000
+        )
+          .toISOString()
+          .slice(0, 16)
+      : ''
+  );
+  const [savingSchedule, setSavingSchedule] = useState(false);
   const [name, setName] = useState('');
   const [college, setCollege] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -116,15 +136,16 @@ export const IdManagerTab: React.FC<IdManagerTabProps> = ({
           whatsapp: whatsapp.trim(),
           email: email.trim(),
           batchRoom,
+          assignedRole,
         });
         setName('');
         setCollege('');
         setWhatsapp('');
         setEmail('');
       } else if (mode === 'bulk') {
-        created = await onCreate({ count: bulkCount, batchRoom });
+        created = await onCreate({ count: bulkCount, batchRoom, assignedRole });
       } else {
-        created = await onCreate({ csvText, batchRoom });
+        created = await onCreate({ csvText, batchRoom, assignedRole });
         setCsvText('');
       }
       if (created.length > 0) {
@@ -154,11 +175,14 @@ export const IdManagerTab: React.FC<IdManagerTabProps> = ({
 
   const downloadFreshPlainCsv = () => {
     if (freshBatch.length === 0) return;
-    const header = 'access_id,name,college,batch_room,account_type,status\n';
+    const header =
+      'access_id,name,college,batch_room,assigned_role,account_type,status\n';
     const rows = freshBatch
       .map(
         (c) =>
-          `"${c.plainCode}","${c.name}","${c.college}","${c.batchRoom}",${c.accountType},${c.status}`
+          `"${c.plainCode}","${c.name}","${c.college}","${c.batchRoom}",${
+            c.assignedRole || assignedRole
+          },${c.accountType},${c.status}`
       )
       .join('\n');
     const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
@@ -171,24 +195,109 @@ export const IdManagerTab: React.FC<IdManagerTabProps> = ({
   };
 
   const downloadDirectoryCsv = () => {
-    const header = 'credential_id,name,college,batch_room,status,last_active,points,warnings\n';
+    const header =
+      'credential_id,access_id_if_created_this_session,name,college,batch_room,assigned_role,status,last_active,points,warnings\n';
     const rows = filteredSorted
       .map(
         (o) =>
-          `"${o.playerId}","${o.name}","${o.college}","${o.batchRoom}",${o.credentialStatus},"${o.lastActive}",${o.points},${o.warnings}`
+          `"${o.playerId}","${sessionPlainById[o.playerId] || ''}","${o.name}","${
+            o.college
+          }","${o.batchRoom}",${o.assignedRole || o.role || 'AUTO'},${
+            o.credentialStatus
+          },"${o.lastActive}",${o.points},${o.warnings}`
       )
       .join('\n');
     const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'ergons-participants-directory.csv';
+    a.download = 'ergons-all-server-ids.csv';
     a.click();
     URL.revokeObjectURL(url);
   };
 
+  const isCurrentlyLocked = Boolean(
+    eventValidFrom && Date.now() < new Date(eventValidFrom).getTime()
+  );
+
   return (
     <div className="space-y-6">
+      {/* Event ID Activation Schedule */}
+      {onSetEventSchedule && (
+        <Panel className="p-4 border-[#262834] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-[#A78BFA]" />
+              <div>
+                <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-[#F1F5F9]">
+                  Event ID Activation Schedule
+                </h3>
+                <p className="text-[11px] text-[#94A3B8]">
+                  {isCurrentlyLocked
+                    ? `Participant logins are LOCKED until ${new Date(
+                        eventValidFrom!
+                      ).toLocaleString()}`
+                    : eventValidFrom
+                      ? `IDs became valid at ${new Date(
+                          eventValidFrom
+                        ).toLocaleString()}`
+                      : 'Participant IDs are currently VALID for immediate login.'}
+                </p>
+              </div>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
+                isCurrentlyLocked
+                  ? 'bg-[#F59E0B]/15 text-[#FCD34D] border border-[#F59E0B]/30'
+                  : 'bg-[#10B981]/15 text-[#6EE7B7] border border-[#10B981]/30'
+              }`}
+            >
+              {isCurrentlyLocked ? 'Locked Until Start' : 'Open For Login'}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <input
+              type="datetime-local"
+              value={scheduleInput}
+              onChange={(e) => setScheduleInput(e.target.value)}
+              className="min-h-[40px] px-3 rounded-xl bg-[#0A0A0C] border border-[#262834] font-mono text-xs text-[#F1F5F9]"
+            />
+            <Button
+              variant="primary"
+              disabled={!scheduleInput || savingSchedule}
+              onClick={async () => {
+                if (!scheduleInput) return;
+                setSavingSchedule(true);
+                try {
+                  await onSetEventSchedule(new Date(scheduleInput).toISOString());
+                } finally {
+                  setSavingSchedule(false);
+                }
+              }}
+            >
+              Set Start Time
+            </Button>
+            {eventValidFrom && (
+              <Button
+                variant="secondary"
+                disabled={savingSchedule}
+                onClick={async () => {
+                  setSavingSchedule(true);
+                  try {
+                    setScheduleInput('');
+                    await onSetEventSchedule(null);
+                  } finally {
+                    setSavingSchedule(false);
+                  }
+                }}
+              >
+                Unlock Now
+              </Button>
+            )}
+          </div>
+        </Panel>
+      )}
       {/* One-Time Created Plain IDs Banner */}
       {freshBatch.length > 0 && (
         <Panel className="p-4 border-[#10B981] bg-[#0F1B17] space-y-3 animate-phase-enter">
@@ -302,6 +411,26 @@ export const IdManagerTab: React.FC<IdManagerTabProps> = ({
                 placeholder="01"
                 className="w-24 min-h-[42px] px-3 rounded-[6px] bg-[#0A0A0C] border border-[#262834] font-mono text-sm text-[#F1F5F9]"
               />
+            </div>
+
+            <div>
+              <label className="block font-mono text-[10px] uppercase text-[#94A3B8] mb-1">
+                Pre-Assigned Role
+              </label>
+              <select
+                value={assignedRole}
+                onChange={(e) =>
+                  setAssignedRole(
+                    e.target.value as 'AUTO' | 'DEVELOPER' | 'BUG' | 'DEBUGGER'
+                  )
+                }
+                className="min-h-[42px] px-3 rounded-[6px] bg-[#0A0A0C] border border-[#262834] font-mono text-xs text-[#F1F5F9]"
+              >
+                <option value="AUTO">Auto (Balanced)</option>
+                <option value="DEVELOPER">Developer</option>
+                <option value="BUG">Bug (Imposter)</option>
+                <option value="DEBUGGER">Debugger</option>
+              </select>
             </div>
 
             {mode === 'bulk' && (
@@ -423,7 +552,7 @@ export const IdManagerTab: React.FC<IdManagerTabProps> = ({
 
           <Button variant="secondary" onClick={downloadDirectoryCsv}>
             <Download className="w-3.5 h-3.5" />
-            Export Directory CSV
+            Export All Server IDs (CSV)
           </Button>
         </div>
 

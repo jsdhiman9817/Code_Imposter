@@ -167,6 +167,7 @@ export interface AdminOperative {
   screenSharingLocalOnly: boolean;
   screenSharingWarning: string;
   monitoringConnectionStatus?: MonitoringConnectionStatus;
+  assignedRole?: RoleType | 'AUTO';
 }
 
 export type MonitoringConnectionStatus =
@@ -278,6 +279,7 @@ export interface AdminOnlineEntry {
 export interface AdminStateSnapshot {
   roomName: string;
   eventName: string;
+  eventValidFrom?: string | null;
   status: string;
   round: number;
   maxRounds: number;
@@ -309,6 +311,7 @@ export interface CreatedCredentialItem {
   batchRoom: string;
   accountType: AccountType;
   status: CredentialStatus;
+  assignedRole?: RoleType | 'AUTO';
   plainCode: string;
 }
 

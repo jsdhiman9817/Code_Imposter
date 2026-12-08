@@ -238,9 +238,17 @@ export async function adminCreateCredentials(
     batchRoom?: string;
     count?: number;
     csvText?: string;
+    assignedRole?: 'AUTO' | 'DEVELOPER' | 'BUG' | 'DEBUGGER';
   }
 ): Promise<{ created: CreatedCredentialItem[] }> {
   return adminPost('/api/admin/credentials/create', sessionToken, payload);
+}
+
+export async function adminSetEventSchedule(
+  sessionToken: string,
+  validFrom: string | null
+): Promise<{ ok: boolean; eventValidFrom: string | null }> {
+  return adminPost('/api/admin/schedule', sessionToken, { validFrom });
 }
 
 export async function adminBlockCredential(

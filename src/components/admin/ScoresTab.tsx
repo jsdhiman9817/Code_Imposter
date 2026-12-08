@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, Check, Trophy } from 'lucide-react';
+import { ArrowUpDown, Check, Download, Trophy } from 'lucide-react';
 import { AdminOperative } from '../../types';
 import { Badge, Button, Panel } from '../ui';
 
@@ -67,19 +67,57 @@ export const ScoresTab: React.FC<ScoresTabProps> = ({
     }
   };
 
+  const exportWinnersCsv = () => {
+    const ranked = [...operatives].sort((a, b) => b.points - a.points);
+    const header =
+      'rank,winner_tier,player_id,name,college,batch_room,role,r1_points,r2_points,r3_points,total_points,warnings,status\n';
+    const rows = ranked
+      .map((op, i) => {
+        const tier =
+          i === 0 && op.points > 0
+            ? '1st Winner'
+            : i === 1 && op.points > 0
+              ? '2nd Runner-Up'
+              : i === 2 && op.points > 0
+                ? '3rd Place'
+                : 'Participant';
+        return `${i + 1},"${tier}","${op.playerId}","${op.name}","${op.college}","${
+          op.batchRoom
+        }",${op.role || 'DEVELOPER'},${op.roundPoints?.[1] ?? 0},${
+          op.roundPoints?.[2] ?? 0
+        },${op.roundPoints?.[3] ?? 0},${op.points},${op.warnings},${
+          op.credentialStatus
+        }`;
+      })
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'code-imposter-final-results-winners.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-4">
       <Panel className="overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#262834] bg-[#111114] flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-[#262834] bg-[#111114] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Trophy className="w-4 h-4 text-[#7C3AED]" />
             <h2 className="text-xs font-mono font-semibold uppercase tracking-wider">
               Standings &amp; Per-Round Breakdown
             </h2>
           </div>
-          <span className="font-mono text-[10px] text-[#94A3B8]">
-            Manual adjustments require an audit reason
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline font-mono text-[10px] text-[#94A3B8]">
+              Manual adjustments require an audit reason
+            </span>
+            <Button variant="primary" onClick={exportWinnersCsv}>
+              <Download className="w-3.5 h-3.5" />
+              Export Full Results &amp; Winners (CSV)
+            </Button>
+          </div>
         </div>
 
         <div className="overflow-x-auto max-h-[520px]">
