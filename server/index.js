@@ -44,9 +44,20 @@ const PORT = Number(process.env.PORT || 4000);
 const RAW_ORIGINS =
   process.env.CLIENT_ORIGIN ||
   'http://localhost:5173,http://127.0.0.1:5173';
-const ALLOWED_ORIGINS = RAW_ORIGINS.split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
+const ALLOWED_ORIGINS = Array.from(
+  new Set([
+    ...RAW_ORIGINS.split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+    ...(process.env.VERCEL_BRANCH_URL
+      ? [`https://${process.env.VERCEL_BRANCH_URL}`]
+      : []),
+    ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
+      : []),
+  ])
+);
 const ADMIN_SESSION_TTL_MINUTES = Math.max(
   5,
   Number(process.env.ADMIN_SESSION_TTL_MINUTES || 30)
@@ -1705,10 +1716,14 @@ io.on('connection', async (socket) => {
 // ============================================================================
 await engine.initFromDb();
 
-httpServer.listen(PORT, () => {
-  console.log(
-    `[CODE MAFIA SERVER] Listening on http://127.0.0.1:${PORT} | Supabase: ${
-      isSupabaseConnected() ? 'CONNECTED (SERVICE_ROLE)' : 'LOCAL MEMORY FALLBACK'
-    }`
-  );
-});
+if (!process.env.VERCEL) {
+  httpServer.listen(PORT, () => {
+    console.log(
+      `[CODE IMPOSTER SERVER] Listening on http://127.0.0.1:${PORT} | Supabase: ${
+        isSupabaseConnected() ? 'CONNECTED (SERVICE_ROLE)' : 'LOCAL MEMORY FALLBACK'
+      }`
+    );
+  });
+}
+
+export default app;
