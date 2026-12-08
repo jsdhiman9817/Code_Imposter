@@ -7,6 +7,7 @@ import {
   MonitoringSessionRecord,
   MonitoringStatusSnapshot,
   PostEventReport,
+  PublicRoomState,
 } from '../types';
 
 export const API_URL =
@@ -91,6 +92,17 @@ async function adminPost<T>(
     throw new ApiError(data?.error || 'REQUEST_FAILED', res.status);
   }
   return data as T;
+}
+
+export async function fetchRoomState(
+  sessionToken: string
+): Promise<PublicRoomState> {
+  const res = await fetch(`${API_URL}/api/room/state`, {
+    headers: authHeaders(sessionToken),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'ROOM_STATE_FAILED', res.status);
+  return data as PublicRoomState;
 }
 
 export async function fetchAdminState(

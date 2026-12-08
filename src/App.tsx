@@ -6,6 +6,7 @@ import {
   ApiError,
   apiLogin,
   fetchAdminState,
+  fetchRoomState,
   heartbeatParticipantScreenConsent,
   LoginResponse,
   setParticipantScreenConsent,
@@ -205,13 +206,18 @@ export function App() {
         document.documentElement.requestFullscreen().catch(() => {});
       }
 
-      stream = await navigator.mediaDevices.getDisplayMedia({
+      const captureOptions: DisplayMediaStreamOptions & Record<string, unknown> = {
         video: {
           displaySurface: 'monitor',
           frameRate: { ideal: 15, max: 20 },
         },
         audio: false,
-      });
+        selfBrowserSurface: 'exclude',
+        surfaceSwitching: 'exclude',
+        monitorTypeSurfaces: 'include',
+        preferCurrentTab: false,
+      };
+      stream = await navigator.mediaDevices.getDisplayMedia(captureOptions);
       screenCaptureStreamRef.current = stream;
 
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -414,6 +420,32 @@ export function App() {
     }, 2500);
     return () => window.clearInterval(fallbackPoll);
   }, [sessionToken, accountType, handleRefreshAdminState]);
+
+  // Immediately load participant room state over fast REST (so UI never hangs on CONNECTING TO GAME ROOM...)
+  useEffect(() => {
+    if (!sessionToken || accountType !== 'participant') return;
+    let cancelled = false;
+    const syncRoomState = async () => {
+      try {
+        const nextState = await fetchRoomState(sessionToken);
+        if (cancelled) return;
+        setRoomState(nextState);
+        latestRoomStateRef.current = nextState;
+      } catch {
+        // Non-fatal; socket will update when connected
+      }
+    };
+    void syncRoomState();
+    const fallbackPoll = window.setInterval(() => {
+      if (!socketRef.current?.connected) {
+        void syncRoomState();
+      }
+    }, 2500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(fallbackPoll);
+    };
+  }, [sessionToken, accountType]);
 
   // Connect Socket.IO once authenticated
   useEffect(() => {
