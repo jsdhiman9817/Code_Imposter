@@ -380,8 +380,11 @@ export class GameEngine {
   }
 
   recordHttpDelay(ms) {
-    this.delaySamplesMs.push(Math.max(1, Math.round(ms)));
-    if (this.delaySamplesMs.length > 25) this.delaySamplesMs.shift();
+    const sample = Math.max(1, Math.round(ms));
+    // Ignore extreme cold-start/sleep outliers so transient spikes don't stick
+    if (sample > 5000) return;
+    this.delaySamplesMs.push(sample);
+    if (this.delaySamplesMs.length > 10) this.delaySamplesMs.shift();
   }
 
   getServerHealth() {
@@ -392,7 +395,7 @@ export class GameEngine {
     const dbOk = isDbHealthy();
     let status = 'OK';
     if (!dbOk) status = 'DOWN';
-    else if (avgResponseDelayMs > 250) status = 'SLOW';
+    else if (avgResponseDelayMs > 600) status = 'SLOW';
 
     return {
       status,
@@ -408,13 +411,7 @@ export class GameEngine {
     if (this._tickInterval) clearInterval(this._tickInterval);
     this.lastTickWallAt = Date.now();
     this._tickInterval = setInterval(() => {
-      const now = Date.now();
-      const loopJitter = Math.max(0, now - this.lastTickWallAt - 1000);
-      this.lastTickWallAt = now;
-      if (loopJitter > 5) {
-        this.delaySamplesMs.push(loopJitter);
-        if (this.delaySamplesMs.length > 25) this.delaySamplesMs.shift();
-      }
+      this.lastTickWallAt = Date.now();
 
       const health = this.getServerHealth();
       if (health.status !== this.lastHealthStatus) {
