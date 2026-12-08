@@ -59,6 +59,27 @@ export function createAdminRouter({
     res.json(engine.getServerHealth());
   });
 
+  router.post('/match/action', requireAdmin, async (req, res) => {
+    const action = String(req.body?.action || '').trim();
+    const actor = getActorName(req.adminCred);
+    if (action === 'start_lobby_countdown') {
+      engine.startLobbyCountdown(actor);
+    } else if (action === 'start_match') {
+      await engine.startMatch(actor);
+    } else if (action === 'emergency_pause') {
+      await engine.emergencyPause(actor);
+    } else if (action === 'pause_resume') {
+      await engine.resumeFromPause(actor);
+    } else if (action === 'end_round') {
+      await engine.forceEndRound(actor);
+    } else if (action === 'end_event') {
+      await engine.forceEndEvent(actor);
+    } else {
+      return res.status(400).json({ error: 'INVALID_MATCH_ACTION' });
+    }
+    return res.json({ ok: true, phase: engine.phase, status: engine.status });
+  });
+
   // ==========================================================================
   // Participant ID Manager (/api/admin/credentials/*)
   // ==========================================================================

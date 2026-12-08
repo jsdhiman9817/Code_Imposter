@@ -21,6 +21,7 @@ import {
   adminCreateCredentials,
   adminDeleteCredential,
   adminKickPlayer,
+  adminMatchAction,
   adminResetCredential,
   adminResolveHelpRequest,
   adminRestoreLatestSnapshot,
@@ -184,27 +185,63 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({
         accountType={accountType}
         adminState={adminState}
         onStartLobby={() => {
-          socket?.emit('admin:start_lobby_countdown');
+          if (socket?.connected) {
+            socket.emit('admin:start_lobby_countdown');
+          } else {
+            void adminMatchAction(sessionToken, 'start_lobby_countdown').then(() =>
+              onRefreshState()
+            );
+          }
           showToast('ok', 'Started 5s Lobby Countdown');
         }}
         onStartMatch={() => {
-          socket?.emit('admin:start_match');
+          if (socket?.connected) {
+            socket.emit('admin:start_match');
+          } else {
+            void adminMatchAction(sessionToken, 'start_match').then(() =>
+              onRefreshState()
+            );
+          }
           showToast('ok', 'Started Round 1 Match');
         }}
         onEmergencyPause={() => {
-          socket?.emit('admin:emergency_pause');
+          if (socket?.connected) {
+            socket.emit('admin:emergency_pause');
+          } else {
+            void adminMatchAction(sessionToken, 'emergency_pause').then(() =>
+              onRefreshState()
+            );
+          }
           showToast('ok', 'Emergency pause active for all players');
         }}
         onResume={() => {
-          socket?.emit('admin:pause_resume');
+          if (socket?.connected) {
+            socket.emit('admin:pause_resume');
+          } else {
+            void adminMatchAction(sessionToken, 'pause_resume').then(() =>
+              onRefreshState()
+            );
+          }
           showToast('ok', 'Event resumed');
         }}
         onEndRound={() => {
-          socket?.emit('admin:end_round');
+          if (socket?.connected) {
+            socket.emit('admin:end_round');
+          } else {
+            void adminMatchAction(sessionToken, 'end_round').then(() =>
+              onRefreshState()
+            );
+          }
           showToast('ok', 'Ended round early');
         }}
         onEndEvent={() => {
-          socket?.emit('admin:end_event');
+          if (socket?.connected) {
+            socket.emit('admin:end_event');
+          } else {
+            void adminMatchAction(sessionToken, 'end_event').then(() =>
+              onRefreshState()
+            );
+          }
           showToast('ok', 'Event ended — Final Leaderboard shown');
         }}
         onSignOut={onSignOut}

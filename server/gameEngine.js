@@ -381,8 +381,7 @@ export class GameEngine {
 
   recordHttpDelay(ms) {
     const sample = Math.max(1, Math.round(ms));
-    // Ignore extreme cold-start/sleep outliers so transient spikes don't stick
-    if (sample > 5000) return;
+    if (sample > 3000) return;
     this.delaySamplesMs.push(sample);
     if (this.delaySamplesMs.length > 10) this.delaySamplesMs.shift();
   }
@@ -395,7 +394,7 @@ export class GameEngine {
     const dbOk = isDbHealthy();
     let status = 'OK';
     if (!dbOk) status = 'DOWN';
-    else if (avgResponseDelayMs > 600) status = 'SLOW';
+    else if (avgResponseDelayMs > 1500) status = 'SLOW';
 
     return {
       status,

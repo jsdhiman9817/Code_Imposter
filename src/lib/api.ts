@@ -278,6 +278,20 @@ export async function adminDeleteCredential(
   });
 }
 
+// Live Match Controls (REST fallback when Socket.IO is unavailable)
+export async function adminMatchAction(
+  sessionToken: string,
+  action:
+    | 'start_lobby_countdown'
+    | 'start_match'
+    | 'emergency_pause'
+    | 'pause_resume'
+    | 'end_round'
+    | 'end_event'
+): Promise<{ ok: boolean; phase: string; status: string }> {
+  return adminPost('/api/admin/match/action', sessionToken, { action });
+}
+
 // Live Player Actions & Scores
 export async function adminWarnPlayer(
   sessionToken: string,
